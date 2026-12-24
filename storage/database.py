@@ -265,6 +265,15 @@ class DatabaseManager:
             rows = self._conn.execute(sql, params).fetchall()
         return [dict(r) for r in rows]
 
+    def get_sessions(self, limit: int = 50) -> List[Dict[str, Any]]:
+        """Return recent detection sessions including software version metadata."""
+        with self._write_lock:
+            rows = self._conn.execute(
+                "SELECT * FROM sessions ORDER BY id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
     def close(self) -> None:
         with self._write_lock:
             self._conn.close()

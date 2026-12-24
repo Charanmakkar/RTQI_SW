@@ -28,7 +28,7 @@
 
     <div class="nav-group-title">Developer &amp; QA</div>
     <a class="nav-link" href="#modules">Module &amp; API Reference</a>
-    <a class="nav-link" href="#testing">Automated Tests (14/14)</a>
+    <a class="nav-link" href="#testing">Automated Tests (17/17)</a>
 
     <button id="themeToggle" class="theme-btn">Switch to Light Mode</button>
   </aside>
@@ -49,7 +49,7 @@
           <div class="kpi-row">
             <div class="kpi-pill"><strong>Zero-Lag</strong>Drop-Oldest Bounded Queues</div>
             <div class="kpi-pill"><strong>0 Duplicates</strong>ByteTrack + Confirm Gate</div>
-            <div class="kpi-pill"><strong>14 / 14</strong>Pytest Suite Passing</div>
+            <div class="kpi-pill"><strong>17 / 17</strong>Pytest Suite Passing</div>
             <div class="kpi-pill"><strong>Offline-First</strong>Local SQLite WAL + JPEGs</div>
           </div>
         </div>
@@ -238,7 +238,7 @@
           <text x="35" y="76" fill="#3fb950" font-size="11">PK  id (INTEGER)</text>
           <text x="35" y="96" fill="#e6edf3" font-size="11">started_at (TEXT UTC)</text>
           <text x="35" y="114" fill="#e6edf3" font-size="11">ended_at (TEXT UTC)</text>
-          <text x="35" y="132" fill="#e6edf3" font-size="11">device_name (TEXT)</text>
+          <text x="35" y="132" fill="#e6edf3" font-size="11">device_name, app_version (TEXT)</text>
           <text x="35" y="150" fill="#e6edf3" font-size="11">gps_mode, imu_mode (TEXT)</text>
           <text x="35" y="168" fill="#e6edf3" font-size="11">total_unique_potholes (INTEGER)</text>
 
@@ -380,7 +380,7 @@ python main.py --headless             # Launch CLI headless mode (RPi5 Productio
           <tr><th>Folder</th><th>Key Files</th><th>Responsibility</th></tr>
         </thead>
         <tbody>
-          <tr><td><code>core/</code></td><td><code>pipeline.py</code>, <code>watchdog.py</code>, <code>config_loader.py</code>, <code>logger.py</code></td><td>4-thread orchestration, RPi5 temp/disk guard, YAML config, rotating logs</td></tr>
+          <tr><td><code>core/</code></td><td><code>pipeline.py</code>, <code>watchdog.py</code>, <code>config_loader.py</code>, <code>version.py</code></td><td>4-thread orchestration, RPi5 temp/disk guard, YAML config, SemVer registry</td></tr>
           <tr><td><code>detection/</code></td><td><code>detector.py</code>, <code>tracker.py</code>, <code>annotator.py</code></td><td>YOLOv12 + ByteTrack, deduplication gate, ROI-only HUD overlay</td></tr>
           <tr><td><code>sensors/</code></td><td><code>base.py</code>, <code>mock_sensors.py</code>, <code>gps_nmea.py</code>, <code>imu_i2c.py</code></td><td>Thread-safe telemetry snapshot, static/mock &amp; live Phase 2 drivers</td></tr>
           <tr><td><code>storage/</code></td><td><code>database.py</code>, <code>image_writer.py</code></td><td>SQLite WAL manager with batch inserts &amp; date-organized JPEG writer</td></tr>
@@ -392,7 +392,7 @@ python main.py --headless             # Launch CLI headless mode (RPi5 Productio
 
     <!-- 9. TESTING -->
     <section class="doc-section" id="testing">
-      <h2>9. Automated Verification Suite (14/14 Passing)</h2>
+      <h2>9. Automated Verification Suite (17/17 Passing)</h2>
       <pre>python -m pytest tests/ -v</pre>
       <table>
         <thead>
@@ -403,6 +403,7 @@ python main.py --headless             # Launch CLI headless mode (RPi5 Productio
           <tr><td><code>tests/test_storage.py</code></td><td>3</td><td>SQLite WAL insert &amp; Lat/Lon area filtering; atomic <code>insert_events_batch()</code>; JPEG evidence writer</td></tr>
           <tr><td><code>tests/test_sensors.py</code></td><td>3</td><td>Static GPS/IMU, dynamic mock route/vibration, and <code>config/settings.yaml</code> loading</td></tr>
           <tr><td><code>tests/test_pipeline_perf.py</code></td><td>3</td><td>Bounded drop-oldest queue; CSV export; multi-page PDF report (&gt;45 rows)</td></tr>
+          <tr><td><code>tests/test_version.py</code></td><td>3</td><td><code>VERSION</code> file sync, package <code>__version__</code> exports, SQLite session <code>app_version</code></td></tr>
         </tbody>
       </table>
     </section>

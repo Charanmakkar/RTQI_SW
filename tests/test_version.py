@@ -27,6 +27,8 @@ def test_all_packages_expose_version():
 def test_session_records_app_version(tmp_path):
     db = DatabaseManager(str(tmp_path / "ver.db"))
     sid = db.create_session("test-dev", "static", "static", app_version=__version__)
-    row = db._conn.execute("SELECT app_version FROM sessions WHERE id = ?", (sid,)).fetchone()
-    assert row["app_version"] == __version__
+    sessions = db.get_sessions()
+    assert len(sessions) == 1
+    assert sessions[0]["id"] == sid
+    assert sessions[0]["app_version"] == __version__
     db.close()

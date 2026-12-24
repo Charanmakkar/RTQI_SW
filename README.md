@@ -46,7 +46,9 @@ python -m pytest tests/ -v
 ```
 
 ## Documentation
-Full categorized documentation is available in [docs/README.md](docs/README.md):
+- **Interactive HTML Documentation Website**: [html-doc/index.html](html-doc/index.html) (offline-ready, diagrams, graphs, pinouts)
+- **Markdown Documentation Hub**: [docs/README.md](docs/README.md)
+- **Changelog & Version History**: [CHANGELOG.md](CHANGELOG.md) ([VERSION](VERSION))
 - **Architecture & Database**: [docs/architecture/pipeline_and_db.md](docs/architecture/pipeline_and_db.md)
 - **Developer & Module Reference**: [docs/api_and_modules/module_reference.md](docs/api_and_modules/module_reference.md)
 - **User & Config Guide**: [docs/user_guide/usage_and_config.md](docs/user_guide/usage_and_config.md)

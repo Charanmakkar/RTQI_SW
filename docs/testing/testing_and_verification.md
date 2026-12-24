@@ -13,6 +13,7 @@ python -m pytest tests/ -v
 | `tests/test_storage.py` | 3 | SQLite WAL insert & geographic area-range filtering; atomic `insert_events_batch()`; date-organized JPEG evidence saving. |
 | `tests/test_sensors.py` | 3 | `static` and `mock_route`/`mock_vibration` sensor factories; `config/settings.yaml` loading & defaults. |
 | `tests/test_pipeline_perf.py` | 3 | Bounded queue drop-oldest behavior; CSV export; multi-page PDF export (verifies >45 rows span pages without truncation). |
+| `tests/test_version.py` | 3 | `VERSION` file sync; package `__version__` exports; `app_version` stored in SQLite `sessions`. |
 
 ## 2. Offline Video Verification (Windows 10 / RPi5)
 1. Place a sample road video in `sample_inputs/` (e.g., `sample_inputs/road_test.mp4`).

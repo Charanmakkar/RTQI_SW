@@ -63,6 +63,7 @@ Stored locally at `data/rtqi.db` (`storage/database.py`) with `PRAGMA journal_mo
 | `started_at` | `TEXT` | UTC ISO-8601 start timestamp |
 | `ended_at` | `TEXT` | UTC ISO-8601 end timestamp |
 | `device_name` | `TEXT` | Configured device identifier (e.g. `win10-dev`, `rpi5-unit-01`) |
+| `app_version` | `TEXT` | Software version recorded at session start (e.g. `1.0.0`) |
 | `gps_mode` | `TEXT` | Active GPS mode (`static`, `mock_route`, `serial_nmea`) |
 | `imu_mode` | `TEXT` | Active IMU mode (`static`, `mock_vibration`, `i2c_mpu6050`, `i2c_mpu9250`) |
 | `total_unique_potholes` | `INTEGER` | Final deduplicated pothole count for the session |
