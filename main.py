@@ -7,12 +7,14 @@ import time
 
 from core.config_loader import load_settings
 from core.logger import setup_logger
+from core.version import get_version_string
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="RTQI_SW - Real-Time Pothole Detection & Road Quality Index")
     parser.add_argument("--config", default="config/settings.yaml", help="Path to settings.yaml")
     parser.add_argument("--headless", action="store_true", help="Run without GUI (ideal for RPi5 production)")
+    parser.add_argument("-V", "--version", action="version", version=get_version_string())
     args = parser.parse_args()
 
     settings = load_settings(args.config)

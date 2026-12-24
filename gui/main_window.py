@@ -5,6 +5,7 @@ from PySide6.QtWidgets import QMainWindow, QTabWidget
 
 from core.config_loader import Settings
 from core.pipeline import RTQIPipeline
+from core.version import get_version_string
 from gui.dashboard_view import DashboardWidget
 from gui.live_view import LiveMonitorWidget
 from storage.database import DatabaseManager
@@ -49,6 +50,7 @@ class MainWindow(QMainWindow):
         self._tabs.addTab(self._dashboard_tab, "Analytics & Reports Dashboard")
         self._tabs.currentChanged.connect(self._on_tab_changed)
         self.setCentralWidget(self._tabs)
+        self.statusBar().showMessage(f"{get_version_string()} | Device: {settings.app.device_name}")
 
     def _on_tab_changed(self, index: int) -> None:
         if index == 1:

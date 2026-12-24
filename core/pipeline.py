@@ -105,6 +105,7 @@ class RTQIPipeline:
             device_name=self._cfg.app.device_name,
             gps_mode=self._cfg.sensors.gps.mode,
             imu_mode=self._cfg.sensors.imu.mode,
+            app_version=self._cfg.app.version,
         )
         self._sensors.start()
 

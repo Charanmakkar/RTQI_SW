@@ -7,6 +7,8 @@ import sqlite3
 import threading
 from typing import Any, Dict, List, Optional
 
+from core.version import __version__
+
 
 @dataclass
 class PotholeEventRecord:
@@ -55,12 +57,17 @@ class DatabaseManager:
                     started_at TEXT NOT NULL,
                     ended_at TEXT,
                     device_name TEXT NOT NULL,
+                    app_version TEXT DEFAULT '1.0.0',
                     gps_mode TEXT NOT NULL,
                     imu_mode TEXT NOT NULL,
                     total_unique_potholes INTEGER DEFAULT 0
                 );
                 """
             )
+            # Safe migration for existing databases created before app_version existed
+            cols = {row[1] for row in cur.execute("PRAGMA table_info(sessions);").fetchall()}
+            if "app_version" not in cols:
+                cur.execute("ALTER TABLE sessions ADD COLUMN app_version TEXT DEFAULT '1.0.0';")
             cur.execute(
                 """
                 CREATE TABLE IF NOT EXISTS pothole_events (
@@ -97,16 +104,22 @@ class DatabaseManager:
             )
             self._conn.commit()
 
-    def create_session(self, device_name: str, gps_mode: str, imu_mode: str) -> int:
+    def create_session(
+        self,
+        device_name: str,
+        gps_mode: str,
+        imu_mode: str,
+        app_version: str = __version__,
+    ) -> int:
         now = datetime.now(timezone.utc).isoformat()
         with self._write_lock:
             cur = self._conn.cursor()
             cur.execute(
                 """
-                INSERT INTO sessions (started_at, device_name, gps_mode, imu_mode)
-                VALUES (?, ?, ?, ?)
+                INSERT INTO sessions (started_at, device_name, app_version, gps_mode, imu_mode)
+                VALUES (?, ?, ?, ?, ?)
                 """,
-                (now, device_name, gps_mode, imu_mode),
+                (now, device_name, app_version, gps_mode, imu_mode),
             )
             self._conn.commit()
             return int(cur.lastrowid)

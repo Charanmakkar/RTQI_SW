@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
+from core.version import get_version_string
+
 
 class ReportGenerator:
     """Exports filtered pothole records to CSV and executive PDF reports."""
@@ -49,7 +51,7 @@ class ReportGenerator:
         y -= 0.8 * cm
 
         c.setFont("Helvetica", 10)
-        c.drawString(2 * cm, y, f"Generated (UTC): {datetime.now(timezone.utc).isoformat()[:19]}")
+        c.drawString(2 * cm, y, f"Software: {get_version_string(include_git=False)}   |   Generated (UTC): {datetime.now(timezone.utc).isoformat()[:19]}")
         y -= 0.5 * cm
         c.drawString(2 * cm, y, f"Area Filter: {area_summary}")
         y -= 0.6 * cm

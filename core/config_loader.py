@@ -5,11 +5,13 @@ from pathlib import Path
 from typing import Any, List, Union
 import yaml
 
+from core.version import APP_NAME, __version__
+
 
 @dataclass
 class AppConfig:
-    name: str = "RTQI_SW"
-    version: str = "1.0.0"
+    name: str = APP_NAME
+    version: str = __version__
     device_name: str = "win10-dev"
     headless: bool = False
 
