@@ -1,0 +1,47 @@
+"""Main PySide6 application window uniting Live Monitor and Analytics Dashboard."""
+
+from PySide6.QtGui import QCloseEvent
+from PySide6.QtWidgets import QMainWindow, QTabWidget
+
+from core.config_loader import Settings
+from core.pipeline import RTQIPipeline
+from gui.dashboard_view import DashboardWidget
+from gui.live_view import LiveMonitorWidget
+from storage.database import DatabaseManager
+
+
+class MainWindow(QMainWindow):
+    """Top-level RTQI_SW window with Live Detection and Dashboard tabs."""
+
+    def __init__(self, settings: Settings) -> None:
+        super().__init__()
+        self.setWindowTitle(f"{settings.app.name} v{settings.app.version} ({settings.app.device_name})")
+        self.resize(1200, 780)
+        self.setStyleSheet("QMainWindow { background-color: #12161c; color: #eceff1; }")
+
+        self._db = DatabaseManager(settings.storage.db_path)
+        self._live_tab: LiveMonitorWidget | None = None
+
+        self._pipeline = RTQIPipeline(
+            settings=settings,
+            db=self._db,
+            on_frame=lambda pkt: self._live_tab.emit_frame(pkt) if self._live_tab else None,
+        )
+
+        self._tabs = QTabWidget()
+        self._live_tab = LiveMonitorWidget(self._pipeline)
+        self._dashboard_tab = DashboardWidget(self._db, settings.storage.reports_dir)
+
+        self._tabs.addTab(self._live_tab, "Live Detection")
+        self._tabs.addTab(self._dashboard_tab, "Analytics & Reports Dashboard")
+        self._tabs.currentChanged.connect(self._on_tab_changed)
+        self.setCentralWidget(self._tabs)
+
+    def _on_tab_changed(self, index: int) -> None:
+        if index == 1:
+            self._dashboard_tab.refresh_data()
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        self._pipeline.stop()
+        self._db.close()
+        event.accept()

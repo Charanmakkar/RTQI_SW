@@ -1,0 +1,83 @@
+# ==============================================================================
+# RTQI_SW - Master Configuration File
+# Supports seamless switching between Windows 10 (Dev) and Raspberry Pi 5 (Prod)
+# ==============================================================================
+
+app:
+  name: "RTQI_SW"
+  version: "1.0.0"
+  device_name: "win10-dev"          # Change to e.g. "rpi5-unit-01" on deployment
+  headless: false                   # Set true for headless RPi5 CLI operation
+
+camera:
+  # Source options:
+  #   0, 1, ...        -> USB / built-in webcam index
+  #   "picamera2"      -> Raspberry Pi Camera Module (CSI)
+  #   "sample_inputs/road_test.mp4" -> Video file for offline testing
+  #   "rtsp://..."     -> IP camera stream
+  source: 0
+  width: 1280
+  height: 720
+  target_fps: 30
+  reconnect_delay_sec: 3.0
+  loop_video_file: true             # Loop when source is a local video file
+
+detector:
+  model_path: "data/models/yolov12n_pothole.pt"
+  backend: "pytorch"                # "pytorch" | "onnx" | "ncnn"
+  device: "auto"                    # "auto" | "cpu" | "cuda:0"
+  imgsz: 640                        # Use 416 or 320 on RPi5 for higher FPS
+  conf_threshold: 0.40
+  iou_threshold: 0.45
+  target_classes:                   # Empty list = all classes in model; or e.g. ["pothole"]
+    - "pothole"
+  fallback_to_mock_if_missing: true # Allows GUI/pipeline testing before weights are added
+
+tracker:
+  tracker_config: "config/bytetrack.yaml"
+  min_confirm_frames: 3             # Frames a track_id must persist before counting
+  dedup_cache_size: 5000            # Max unique track IDs kept in rolling deduplication set
+  dedup_ttl_sec: 300.0              # Time window before an old track_id can be purged
+
+sensors:
+  poll_rate_hz: 10.0                # Sensor polling frequency
+  gps:
+    # Modes: "static" | "mock_route" | "serial_nmea"
+    mode: "static"
+    static_lat: 13.5556             # Default IIITS / test coordinates
+    static_lon: 80.0267
+    static_speed_kmh: 35.0
+    serial_port: "COM3"             # Windows: "COM3", RPi5: "/dev/ttyAMA0" or "/dev/ttyUSB0"
+    baud_rate: 9600
+  imu:
+    # Modes: "static" | "mock_vibration" | "i2c_mpu6050" | "i2c_mpu9250"
+    mode: "static"
+    axes: 6                         # 6 (accel+gyro) or 9 (accel+gyro+mag)
+    static_accel: [0.02, -0.01, 9.81]
+    static_gyro: [0.0, 0.0, 0.0]
+    static_mag: [25.0, -5.0, 42.0]
+    i2c_bus: 1                      # RPi5 default I2C bus
+    i2c_address: 0x68               # MPU6050/MPU9250 default address
+    bump_threshold_g: 1.35          # Z-axis g-force threshold for severity boost
+
+storage:
+  db_path: "data/rtqi.db"
+  results_dir: "results/images"
+  reports_dir: "results/reports"
+  jpeg_quality: 88
+  save_raw_alongside: false         # Also save raw unannotated frame if true
+  hud_overlay_on_saved_image: true  # Burn GPS, IMU, timestamp & count onto saved evidence
+
+safety:
+  queue_max_frames: 2               # Bounded queue (drop-oldest) for zero-lag live stream
+  storage_queue_max: 128
+  min_free_disk_mb: 500             # Pause saving evidence if free disk < 500 MB
+  rpi_temp_warn_c: 75.0             # Warn in GUI / logs
+  rpi_temp_throttle_c: 80.0         # Auto-enable frame skip to protect RPi5
+  throttle_frame_skip: 2            # Process 1 of every N frames when thermally throttled
+
+logging:
+  level: "INFO"                     # "DEBUG" | "INFO" | "WARNING" | "ERROR"
+  log_dir: "results/logs"
+  max_bytes: 5242880                # 5 MB per log file
+  backup_count: 5

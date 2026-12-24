@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+venv/
+.venv/
+
+# Local Data, Models & Results
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/models/*.pt
+data/models/*.onnx
+data/models/*_ncnn_model/
+results/images/*
+results/reports/*
+results/logs/*
+!results/images/.gitkeep
+!results/reports/.gitkeep
+!results/logs/.gitkeep
+!data/models/.gitkeep
+
+# IDE
+.vscode/
+.idea/
