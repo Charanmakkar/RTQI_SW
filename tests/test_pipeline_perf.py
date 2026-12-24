@@ -32,3 +32,24 @@ def test_report_generator_csv_and_pdf(tmp_path):
     pdf_path = reporter.export_pdf(sample_events, "Lat [13.5, 13.6]")
     assert csv_path.exists() and csv_path.stat().st_size > 0
     assert pdf_path.exists() and pdf_path.stat().st_size > 0
+
+
+def test_report_generator_pdf_multipage(tmp_path):
+    from pypdf import PdfReader
+
+    reporter = ReportGenerator(str(tmp_path / "reports"))
+    many_events = [
+        {
+            "id": i, "session_id": 1, "track_id": i,
+            "timestamp_utc": "2026-12-25T01:00:00",
+            "latitude": 13.5556, "longitude": 80.0267, "speed_kmh": 30.0,
+            "accel_x": 0.1, "accel_y": -0.1, "accel_z": 10.5,
+            "impact_g": 1.08, "confidence": 0.85, "severity_score": 0.65,
+            "image_path": "results/images/sample.jpg",
+        }
+        for i in range(60)
+    ]
+    pdf_path = reporter.export_pdf(many_events, "Full Area")
+    reader = PdfReader(str(pdf_path))
+    assert len(reader.pages) >= 2
+    assert "#59" in reader.pages[-1].extract_text()

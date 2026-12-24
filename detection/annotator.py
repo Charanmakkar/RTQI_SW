@@ -42,11 +42,12 @@ class FrameAnnotator:
                 cv2.LINE_AA,
             )
 
-        # Semi-transparent top telemetry banner
-        banner_h = 84
-        overlay = out.copy()
-        cv2.rectangle(overlay, (0, 0), (w, banner_h), (18, 22, 28), -1)
-        cv2.addWeighted(overlay, 0.72, out, 0.28, 0, out)
+        # Semi-transparent top telemetry banner (blend ROI slice only for RPi5 speed)
+        banner_h = min(84, h)
+        if banner_h > 0:
+            roi = out[:banner_h, :]
+            bg = np.full_like(roi, (18, 22, 28), dtype=np.uint8)
+            cv2.addWeighted(bg, 0.72, roi, 0.28, 0, dst=roi)
 
         gps = telemetry.gps
         imu = telemetry.imu

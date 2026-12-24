@@ -1,6 +1,7 @@
 """Phase 2: I2C 6-axis/9-axis IMU driver for Raspberry Pi 5 (MPU6050 / MPU9250)."""
 
 import logging
+import time
 from core.config_loader import IMUConfig
 from sensors.base import BaseIMUProvider, IMUReading
 
@@ -8,15 +9,17 @@ logger = logging.getLogger("rtqi.imu")
 
 
 class I2CIMUProvider(BaseIMUProvider):
-    """Reads 6-axis/9-axis accelerometer & gyroscope over RPi5 I2C bus."""
+    """Reads 6-axis/9-axis accelerometer & gyroscope over RPi5 I2C bus with auto-reconnect."""
 
     PWR_MGMT_1 = 0x6B
     ACCEL_XOUT_H = 0x3B
     GYRO_XOUT_H = 0x43
+    RECONNECT_INTERVAL_SEC = 5.0
 
     def __init__(self, cfg: IMUConfig) -> None:
         self._cfg = cfg
         self._bus = None
+        self._last_retry_ts = 0.0
         self._last = IMUReading(
             accel_x=0.0,
             accel_y=0.0,
@@ -27,6 +30,7 @@ class I2CIMUProvider(BaseIMUProvider):
         self._connect()
 
     def _connect(self) -> None:
+        self._last_retry_ts = time.monotonic()
         try:
             import smbus2  # type: ignore
 
@@ -45,7 +49,10 @@ class I2CIMUProvider(BaseIMUProvider):
 
     def read(self) -> IMUReading:
         if self._bus is None:
-            return self._last
+            if (time.monotonic() - self._last_retry_ts) >= self.RECONNECT_INTERVAL_SEC:
+                self._connect()
+            if self._bus is None:
+                return self._last
         try:
             # Default MPU6050/9250 scale: ±2g (16384 LSB/g), ±250 deg/s (131 LSB/deg/s)
             ax = round((self._read_word_2c(self.ACCEL_XOUT_H) / 16384.0) * 9.80665, 3)
@@ -65,7 +72,8 @@ class I2CIMUProvider(BaseIMUProvider):
                 source=self._cfg.mode,
             )
         except Exception as exc:
-            logger.debug("I2C IMU read error: %s", exc)
+            logger.debug("I2C IMU read error (%s); will retry.", exc)
+            self.close()
         return self._last
 
     def close(self) -> None:

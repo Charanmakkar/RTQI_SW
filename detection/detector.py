@@ -33,6 +33,15 @@ class PotholeDetector:
     def is_mock_mode(self) -> bool:
         return self._mock_mode
 
+    def reset_tracker(self) -> None:
+        """Reset Ultralytics ByteTrack state when starting a fresh detection session."""
+        if self._model is not None and hasattr(self._model, "predictor") and self._model.predictor is not None:
+            if hasattr(self._model.predictor, "trackers"):
+                for tracker in self._model.predictor.trackers:
+                    if hasattr(tracker, "reset"):
+                        tracker.reset()
+            self._model.predictor = None
+
     def _load_model(self) -> None:
         model_path = Path(self._det_cfg.model_path)
         if not model_path.exists():

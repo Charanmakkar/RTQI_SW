@@ -10,7 +10,6 @@ from PySide6.QtWidgets import (
     QWidget,
     QFrame,
 )
-import cv2
 import numpy as np
 
 from core.pipeline import LiveFramePacket, RTQIPipeline
@@ -89,9 +88,12 @@ class LiveMonitorWidget(QWidget):
 
     @Slot(object)
     def _update_ui(self, packet: LiveFramePacket) -> None:
-        rgb = cv2.cvtColor(packet.frame, cv2.COLOR_BGR2RGB)
-        h, w, ch = rgb.shape
-        qimg = QImage(rgb.data, w, h, ch * w, QImage.Format_RGB888)
+        # Use Qt6 native Format_BGR888 (zero cvtColor copy overhead on RPi5)
+        bgr = packet.frame
+        if not bgr.flags["C_CONTIGUOUS"]:
+            bgr = np.ascontiguousarray(bgr)
+        h, w, ch = bgr.shape
+        qimg = QImage(bgr.data, w, h, ch * w, QImage.Format_BGR888)
         pix = QPixmap.fromImage(qimg).scaled(
             self.video_label.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation
         )

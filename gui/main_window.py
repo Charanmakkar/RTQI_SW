@@ -16,8 +16,21 @@ class MainWindow(QMainWindow):
     def __init__(self, settings: Settings) -> None:
         super().__init__()
         self.setWindowTitle(f"{settings.app.name} v{settings.app.version} ({settings.app.device_name})")
-        self.resize(1200, 780)
-        self.setStyleSheet("QMainWindow { background-color: #12161c; color: #eceff1; }")
+        self.resize(1240, 800)
+        self.setStyleSheet(
+            """
+            QMainWindow, QWidget { background-color: #12161c; color: #eceff1; font-family: 'Segoe UI', Arial, sans-serif; }
+            QTabWidget::pane { border: 1px solid #263238; }
+            QTabBar::tab { background: #1c242e; color: #b0bec5; padding: 8px 18px; border-top-left-radius: 4px; border-top-right-radius: 4px; margin-right: 2px; }
+            QTabBar::tab:selected { background: #263238; color: #69f0ae; font-weight: bold; }
+            QPushButton { background-color: #1e88e5; color: white; border: none; padding: 6px 14px; border-radius: 4px; font-weight: bold; }
+            QPushButton:hover { background-color: #2196f3; }
+            QPushButton:disabled { background-color: #37474f; color: #78909c; }
+            QDoubleSpinBox { background: #1c242e; color: #eceff1; border: 1px solid #37474f; padding: 4px; border-radius: 3px; }
+            QTableWidget { background: #161b22; color: #eceff1; gridline-color: #263238; selection-background-color: #1e88e5; }
+            QHeaderView::section { background: #1c242e; color: #90caf9; padding: 5px; border: 1px solid #263238; font-weight: bold; }
+            """
+        )
 
         self._db = DatabaseManager(settings.storage.db_path)
         self._live_tab: LiveMonitorWidget | None = None

@@ -69,10 +69,15 @@ class ReportGenerator:
         y -= 0.4 * cm
 
         c.setFont("Helvetica", 8.5)
-        for ev in events[:45]:
-            if y < 2.5 * cm:
+        for ev in events:
+            if y < 2.2 * cm:
                 c.showPage()
                 y = height - 2 * cm
+                c.setFont("Helvetica-Bold", 9)
+                c.drawString(2 * cm, y, "ID   | Timestamp (UTC)     | Lat, Lon              | Conf | Impact G | Severity")
+                y -= 0.4 * cm
+                c.line(2 * cm, y, width - 2 * cm, y)
+                y -= 0.4 * cm
                 c.setFont("Helvetica", 8.5)
             line = (
                 f"#{ev.get('track_id', ''):<4} | {str(ev.get('timestamp_utc', ''))[:19]} | "

@@ -42,5 +42,15 @@ RTQI_SW/
 
 ## Running Tests
 ```bash
-pytest tests/ -v
+python -m pytest tests/ -v
 ```
+
+## Documentation
+Full categorized documentation is available in [docs/README.md](docs/README.md):
+- **Architecture & Database**: [docs/architecture/pipeline_and_db.md](docs/architecture/pipeline_and_db.md)
+- **Developer & Module Reference**: [docs/api_and_modules/module_reference.md](docs/api_and_modules/module_reference.md)
+- **User & Config Guide**: [docs/user_guide/usage_and_config.md](docs/user_guide/usage_and_config.md)
+- **Raspberry Pi 5 Setup & Tuning**: [docs/hardware_rpi5/rpi5_setup_and_tuning.md](docs/hardware_rpi5/rpi5_setup_and_tuning.md)
+- **GPS & 6/9-Axis IMU Guide**: [docs/sensors/gps_imu_wiring.md](docs/sensors/gps_imu_wiring.md)
+- **Testing & Verification**: [docs/testing/testing_and_verification.md](docs/testing/testing_and_verification.md)
+

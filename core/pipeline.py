@@ -25,7 +25,7 @@ logger = logging.getLogger("rtqi.pipeline")
 @dataclass
 class StorageTask:
     session_id: int
-    detection: DetectionBox
+    detections: list[DetectionBox]
     telemetry: TelemetrySnapshot
     annotated_frame: np.ndarray
     raw_frame: Optional[np.ndarray]
@@ -43,15 +43,17 @@ class LiveFramePacket:
 
 def _put_drop_oldest(q: queue.Queue, item: object) -> None:
     """Push item into a bounded queue, dropping the oldest entry if full."""
-    if q.full():
+    try:
+        q.put_nowait(item)
+    except queue.Full:
         try:
             q.get_nowait()
         except queue.Empty:
             pass
-    try:
-        q.put_nowait(item)
-    except queue.Full:
-        pass
+        try:
+            q.put_nowait(item)
+        except queue.Full:
+            pass
 
 
 class RTQIPipeline:
@@ -98,6 +100,7 @@ class RTQIPipeline:
             return
         self._stop_event.clear()
         self._dedup.reset()
+        self._detector.reset_tracker()
         self._session_id = self._db.create_session(
             device_name=self._cfg.app.device_name,
             gps_mode=self._cfg.sensors.gps.mode,
@@ -105,11 +108,10 @@ class RTQIPipeline:
         )
         self._sensors.start()
 
-        self._threads = [
-            threading.Thread(target=self._capture_loop, name="CaptureWorker", daemon=True),
-            threading.Thread(target=self._inference_loop, name="InferenceWorker", daemon=True),
-            threading.Thread(target=self._storage_loop, name="StorageWorker", daemon=True),
-        ]
+        self._capture_thread = threading.Thread(target=self._capture_loop, name="CaptureWorker", daemon=True)
+        self._inference_thread = threading.Thread(target=self._inference_loop, name="InferenceWorker", daemon=True)
+        self._storage_thread = threading.Thread(target=self._storage_loop, name="StorageWorker", daemon=True)
+        self._threads = [self._capture_thread, self._inference_thread, self._storage_thread]
         for t in self._threads:
             t.start()
         self._running = True
@@ -119,9 +121,13 @@ class RTQIPipeline:
         if not self._running:
             return
         self._stop_event.set()
-        for t in self._threads:
-            if t.is_alive():
+        # Wait for producers first so storage finishes draining every confirmed event
+        for t in (getattr(self, "_capture_thread", None), getattr(self, "_inference_thread", None)):
+            if t and t.is_alive():
                 t.join(timeout=3.0)
+        storage_t = getattr(self, "_storage_thread", None)
+        if storage_t and storage_t.is_alive():
+            storage_t.join(timeout=5.0)
         self._sensors.stop()
         if self._session_id is not None:
             self._db.end_session(self._session_id, self._dedup.total_unique_count)
@@ -129,6 +135,22 @@ class RTQIPipeline:
             self._db.close()
         self._running = False
         logger.info("RTQIPipeline stopped. Unique potholes=%d", self._dedup.total_unique_count)
+
+    def _open_picamera2(self):
+        try:
+            from picamera2 import Picamera2  # type: ignore
+
+            picam = Picamera2()
+            cfg = picam.create_video_configuration(
+                main={"size": (self._cfg.camera.width, self._cfg.camera.height), "format": "RGB888"}
+            )
+            picam.configure(cfg)
+            picam.start()
+            logger.info("Opened Raspberry Pi Camera via Picamera2")
+            return picam
+        except Exception as exc:
+            logger.error("Picamera2 unavailable (%s)", exc)
+            return None
 
     def _open_capture(self) -> Optional[cv2.VideoCapture]:
         src = self._cfg.camera.source
@@ -141,10 +163,35 @@ class RTQIPipeline:
         return None
 
     def _capture_loop(self) -> None:
-        cap = self._open_capture()
-        is_file = isinstance(self._cfg.camera.source, str) and not str(self._cfg.camera.source).startswith("rtsp")
+        use_picam = str(self._cfg.camera.source).lower() == "picamera2"
+        picam = self._open_picamera2() if use_picam else None
+        cap = None if use_picam else self._open_capture()
+        is_file = (
+            not use_picam
+            and isinstance(self._cfg.camera.source, str)
+            and not str(self._cfg.camera.source).startswith("rtsp")
+        )
 
         while not self._stop_event.is_set():
+            if use_picam:
+                if picam is None:
+                    logger.warning("Picamera2 unavailable; retrying in %.1fs...", self._cfg.camera.reconnect_delay_sec)
+                    time.sleep(self._cfg.camera.reconnect_delay_sec)
+                    picam = self._open_picamera2()
+                    continue
+                try:
+                    rgb = picam.capture_array()
+                    frame = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+                    _put_drop_oldest(self._capture_q, frame)
+                except Exception as exc:
+                    logger.warning("Picamera2 read failed (%s); reconnecting.", exc)
+                    try:
+                        picam.stop()
+                    except Exception:
+                        pass
+                    picam = None
+                continue
+
             if cap is None or not cap.isOpened():
                 logger.warning("Camera unavailable; retrying in %.1fs...", self._cfg.camera.reconnect_delay_sec)
                 time.sleep(self._cfg.camera.reconnect_delay_sec)
@@ -166,6 +213,11 @@ class RTQIPipeline:
 
         if cap is not None:
             cap.release()
+        if picam is not None:
+            try:
+                picam.stop()
+            except Exception:
+                pass
 
     def _inference_loop(self) -> None:
         frame_idx = 0
@@ -213,23 +265,23 @@ class RTQIPipeline:
                 mock_detector=self._detector.is_mock_mode,
             )
 
-            # Enqueue only newly confirmed unique potholes for disk + SQLite persistence
+            # Enqueue newly confirmed unique potholes as ONE batch per frame (avoids duplicate JPEGs)
             if newly_confirmed and self._session_id is not None:
                 disk_low = self._latest_health.disk_low if self._latest_health else False
                 if not disk_low:
                     raw_copy = frame.copy() if self._cfg.storage.save_raw_alongside else None
-                    for det in newly_confirmed:
-                        task = StorageTask(
-                            session_id=self._session_id,
-                            detection=det,
-                            telemetry=telemetry,
-                            annotated_frame=annotated.copy(),
-                            raw_frame=raw_copy,
-                        )
-                        try:
-                            self._storage_q.put_nowait(task)
-                        except queue.Full:
-                            logger.warning("Storage queue full; dropping evidence task for track_id=%d", det.track_id)
+                    task = StorageTask(
+                        session_id=self._session_id,
+                        detections=newly_confirmed,
+                        telemetry=telemetry,
+                        annotated_frame=annotated.copy(),
+                        raw_frame=raw_copy,
+                    )
+                    try:
+                        self._storage_q.put_nowait(task)
+                    except queue.Full:
+                        ids_str = ",".join(str(d.track_id) for d in newly_confirmed)
+                        logger.warning("Storage queue full; dropping evidence batch for track_ids=[%s]", ids_str)
 
             if self._on_frame is not None:
                 packet = LiveFramePacket(
@@ -250,40 +302,42 @@ class RTQIPipeline:
                 continue
 
             try:
+                primary_tid = task.detections[0].track_id
                 img_path = self._writer.save_evidence(
                     annotated_frame=task.annotated_frame,
                     raw_frame=task.raw_frame,
                     session_id=task.session_id,
-                    track_id=task.detection.track_id,
+                    track_id=primary_tid,
                 )
                 imu = task.telemetry.imu
                 gps = task.telemetry.gps
-                # Severity combines visual confidence with IMU impact G-force
                 bump_bonus = max(0.0, imu.impact_g - 1.0) * 0.5
-                severity = round(min(1.0, task.detection.confidence * 0.7 + bump_bonus), 3)
 
-                record = PotholeEventRecord(
-                    session_id=task.session_id,
-                    track_id=task.detection.track_id,
-                    timestamp_utc=task.telemetry.timestamp_utc,
-                    latitude=gps.latitude,
-                    longitude=gps.longitude,
-                    speed_kmh=gps.speed_kmh,
-                    accel_x=imu.accel_x,
-                    accel_y=imu.accel_y,
-                    accel_z=imu.accel_z,
-                    gyro_x=imu.gyro_x,
-                    gyro_y=imu.gyro_y,
-                    gyro_z=imu.gyro_z,
-                    impact_g=imu.impact_g,
-                    confidence=task.detection.confidence,
-                    bbox_x1=task.detection.bbox[0],
-                    bbox_y1=task.detection.bbox[1],
-                    bbox_x2=task.detection.bbox[2],
-                    bbox_y2=task.detection.bbox[3],
-                    severity_score=severity,
-                    image_path=img_path,
-                )
-                self._db.insert_event(record)
+                records = [
+                    PotholeEventRecord(
+                        session_id=task.session_id,
+                        track_id=det.track_id,
+                        timestamp_utc=task.telemetry.timestamp_utc,
+                        latitude=gps.latitude,
+                        longitude=gps.longitude,
+                        speed_kmh=gps.speed_kmh,
+                        accel_x=imu.accel_x,
+                        accel_y=imu.accel_y,
+                        accel_z=imu.accel_z,
+                        gyro_x=imu.gyro_x,
+                        gyro_y=imu.gyro_y,
+                        gyro_z=imu.gyro_z,
+                        impact_g=imu.impact_g,
+                        confidence=det.confidence,
+                        bbox_x1=det.bbox[0],
+                        bbox_y1=det.bbox[1],
+                        bbox_x2=det.bbox[2],
+                        bbox_y2=det.bbox[3],
+                        severity_score=round(min(1.0, det.confidence * 0.7 + bump_bonus), 3),
+                        image_path=img_path,
+                    )
+                    for det in task.detections
+                ]
+                self._db.insert_events_batch(records)
             except Exception as exc:
-                logger.error("Failed to persist pothole event: %s", exc)
+                logger.error("Failed to persist pothole event batch: %s", exc)

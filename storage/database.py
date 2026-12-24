@@ -161,6 +161,50 @@ class DatabaseManager:
             self._conn.commit()
             return int(cur.lastrowid)
 
+    def insert_events_batch(self, events: List[PotholeEventRecord]) -> int:
+        """Atomically insert multiple pothole events from the same frame batch."""
+        if not events:
+            return 0
+        rows = [
+            (
+                ev.session_id,
+                ev.track_id,
+                ev.timestamp_utc,
+                ev.latitude,
+                ev.longitude,
+                ev.speed_kmh,
+                ev.accel_x,
+                ev.accel_y,
+                ev.accel_z,
+                ev.gyro_x,
+                ev.gyro_y,
+                ev.gyro_z,
+                ev.impact_g,
+                ev.confidence,
+                ev.bbox_x1,
+                ev.bbox_y1,
+                ev.bbox_x2,
+                ev.bbox_y2,
+                ev.severity_score,
+                ev.image_path,
+            )
+            for ev in events
+        ]
+        with self._write_lock:
+            cur = self._conn.cursor()
+            cur.executemany(
+                """
+                INSERT INTO pothole_events (
+                    session_id, track_id, timestamp_utc, latitude, longitude, speed_kmh,
+                    accel_x, accel_y, accel_z, gyro_x, gyro_y, gyro_z, impact_g,
+                    confidence, bbox_x1, bbox_y1, bbox_x2, bbox_y2, severity_score, image_path
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                rows,
+            )
+            self._conn.commit()
+            return len(rows)
+
     def query_events(
         self,
         min_lat: Optional[float] = None,

@@ -47,3 +47,29 @@ def test_single_frame_flicker_not_counted():
     dedup = PotholeDeduplicator(TrackerConfig(min_confirm_frames=3))
     assert dedup.update([_box(99)], now=1.0) == []
     assert dedup.total_unique_count == 0
+
+
+def test_stale_pending_ids_are_evicted():
+    dedup = PotholeDeduplicator(TrackerConfig(min_confirm_frames=3, dedup_ttl_sec=10.0))
+    # Inject many unconfirmed flickers
+    for i in range(50):
+        dedup.update([_box(1000 + i)], now=1.0)
+    assert dedup.active_pending_count == 50
+
+    # Advance past TTL -> stale pending IDs are pruned
+    dedup.update([_box(2000)], now=20.0)
+    assert dedup.active_pending_count == 1
+    assert dedup.total_unique_count == 0
+
+
+def test_refreshed_confirmed_id_stays_ordered_by_timestamp():
+    dedup = PotholeDeduplicator(TrackerConfig(min_confirm_frames=1, dedup_ttl_sec=10.0))
+    dedup.update([_box(1)], now=1.0)
+    dedup.update([_box(2)], now=2.0)
+    # Refresh ID 1 at t=9.0 -> ID 2 (t=2.0) should now expire first at t=13.0
+    assert dedup.update([_box(1)], now=9.0) == []
+    assert dedup.update([], now=13.0) == []
+    assert dedup.cached_counted_size == 1
+    # ID 1 is still in cache so it won't be double-counted
+    assert dedup.update([_box(1)], now=14.0) == []
+    assert dedup.total_unique_count == 2

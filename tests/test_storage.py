@@ -40,6 +40,25 @@ def test_sqlite_insert_and_area_filter(tmp_path):
     db.close()
 
 
+def test_sqlite_batch_insert(tmp_path):
+    db = DatabaseManager(str(tmp_path / "batch.db"))
+    sid = db.create_session("batch-dev", "static", "static")
+    records = [
+        PotholeEventRecord(
+            session_id=sid, track_id=i, timestamp_utc="2026-12-25T01:00:00+00:00",
+            latitude=13.555 + i * 0.0001, longitude=80.026, speed_kmh=30.0,
+            accel_x=0.0, accel_y=0.0, accel_z=11.0, gyro_x=0.0, gyro_y=0.0, gyro_z=0.0,
+            impact_g=1.12, confidence=0.80 + i * 0.02, bbox_x1=10, bbox_y1=10, bbox_x2=50, bbox_y2=50,
+            severity_score=0.65, image_path="results/images/shared_batch.jpg",
+        )
+        for i in range(4)
+    ]
+    assert db.insert_events_batch(records) == 4
+    rows = db.query_events(min_conf=0.83)
+    assert len(rows) == 2
+    db.close()
+
+
 def test_image_evidence_writer(tmp_path):
     cfg = StorageConfig(results_dir=str(tmp_path / "images"), jpeg_quality=85)
     writer = ImageEvidenceWriter(cfg)
