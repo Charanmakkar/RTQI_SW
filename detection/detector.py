@@ -1,4 +1,4 @@
-"""YOLOv12 detector wrapper supporting PyTorch, ONNX, and NCNN backends."""
+"""YOLO11n detector wrapper supporting PyTorch, ONNX, and NCNN backends."""
 
 from dataclasses import dataclass
 import logging
@@ -20,7 +20,7 @@ class DetectionBox:
 
 
 class PotholeDetector:
-    """Wraps Ultralytics YOLOv12 with ByteTrack tracking and graceful fallback."""
+    """Wraps Ultralytics YOLO11n with ByteTrack tracking and graceful fallback."""
 
     def __init__(self, det_cfg: DetectorConfig, trk_cfg: TrackerConfig) -> None:
         self._det_cfg = det_cfg
@@ -48,20 +48,20 @@ class PotholeDetector:
             if self._det_cfg.fallback_to_mock_if_missing:
                 logger.warning(
                     "Model weights not found at '%s'. Running in dry-run mode (0 detections) "
-                    "until YOLOv12 pothole weights are placed there.",
+                    "until YOLO11n pothole weights are placed there.",
                     model_path,
                 )
                 self._mock_mode = True
                 return
-            raise FileNotFoundError(f"YOLOv12 model weights not found: {model_path}")
+            raise FileNotFoundError(f"YOLO11n model weights not found: {model_path}")
 
         from ultralytics import YOLO  # type: ignore
 
-        logger.info("Loading YOLOv12 model from %s (backend=%s)", model_path, self._det_cfg.backend)
+        logger.info("Loading YOLO11n model from %s (backend=%s, imgsz=%d)", model_path, self._det_cfg.backend, self._det_cfg.imgsz)
         self._model = YOLO(str(model_path), task="detect")
 
     def detect_and_track(self, frame: np.ndarray) -> List[DetectionBox]:
-        """Run YOLOv12 + ByteTrack on a single BGR frame."""
+        """Run YOLO11n + ByteTrack on a single BGR frame."""
         if self._mock_mode or self._model is None:
             return []
 

@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 import logging
 import queue
+import sys
 import threading
 import time
 from typing import Callable, Optional
@@ -57,7 +58,7 @@ def _put_drop_oldest(q: queue.Queue, item: object) -> None:
 
 
 class RTQIPipeline:
-    """Coordinates parallel camera capture, sensor polling, YOLOv12 inference, and async storage."""
+    """Coordinates parallel camera capture, sensor polling, YOLO11n inference, and async storage."""
 
     def __init__(
         self,
@@ -155,8 +156,16 @@ class RTQIPipeline:
 
     def _open_capture(self) -> Optional[cv2.VideoCapture]:
         src = self._cfg.camera.source
-        cap = cv2.VideoCapture(src)
+        cap: Optional[cv2.VideoCapture] = None
+        if isinstance(src, int) and sys.platform == "win32":
+            cap = cv2.VideoCapture(src, cv2.CAP_DSHOW)
+            if not cap.isOpened():
+                cap.release()
+                cap = None
+        if cap is None:
+            cap = cv2.VideoCapture(src)
         if cap.isOpened():
+            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
             cap.set(cv2.CAP_PROP_FRAME_WIDTH, self._cfg.camera.width)
             cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self._cfg.camera.height)
             cap.set(cv2.CAP_PROP_FPS, self._cfg.camera.target_fps)

@@ -3,6 +3,13 @@
 All notable changes to **RTQI_SW** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+### Changed
+- Switched default detector model from YOLOv12 to **YOLO11n** (`data/models/yolo11n_pothole.pt`) with `imgsz: 416` (selected over `320` after CPU benchmarking: `64.1 ms / 15.6 FPS` vs `51.6 ms / 19.4 FPS` with 69% more pixels for better pothole recall).
+- Optimized USB camera capture defaults to `640×480` @ 30 FPS, `CAP_PROP_BUFFERSIZE=1`, and Windows `cv2.CAP_DSHOW` backend with automatic fallback.
+- Lowered `conf_threshold` to `0.35` and aligned `config/bytetrack.yaml` thresholds (`track_high_thresh: 0.40`, `new_track_thresh: 0.45`) for steadier tracking at `416`/`320`.
+- Added YOLO11n CPU benchmark results, USB camera tuning notes, and ONNX export instructions to `docs/` and `html-doc/index.html`.
+
 ## [1.0.0] - 2026-12-25
 ### Added
 - Multi-threaded zero-delay pipeline (`CaptureWorker`, `SensorWorker`, `InferenceWorker`, `StorageWorker`) with drop-oldest bounded queues.

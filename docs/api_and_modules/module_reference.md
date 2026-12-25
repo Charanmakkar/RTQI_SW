@@ -5,7 +5,7 @@
 | Package | Responsibility | Key Files |
 |---|---|---|
 | `core/` | Configuration, logging, health watchdog, and thread orchestration | `config_loader.py`, `logger.py`, `watchdog.py`, `pipeline.py` |
-| `detection/` | YOLOv12 inference, ByteTrack deduplication, and OpenCV HUD | `detector.py`, `tracker.py`, `annotator.py` |
+| `detection/` | YOLO11n inference, ByteTrack deduplication, and OpenCV HUD | `detector.py`, `tracker.py`, `annotator.py` |
 | `sensors/` | Sensor interfaces, Phase 1 static/mock providers, Phase 2 hardware drivers | `base.py`, `mock_sensors.py`, `gps_nmea.py`, `imu_i2c.py` |
 | `storage/` | SQLite WAL persistence and date-organized JPEG evidence writer | `database.py`, `image_writer.py` |
 | `gui/` | PySide6 desktop UI, area-filtered Dashboard, and CSV/PDF reports | `main_window.py`, `live_view.py`, `dashboard_view.py`, `report_generator.py` |

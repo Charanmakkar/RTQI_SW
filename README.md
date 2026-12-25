@@ -1,6 +1,6 @@
 # RTQI_SW — Real-Time Pothole Detection & Road Quality Index
 
-**RTQI_SW** is a real-time road pothole detection, geo-tagging, and analytics system built with **Python**, **OpenCV**, **YOLOv12** (with `YOLO11n`/`YOLOv8n` NCNN benchmarking recommended for edge CPU), **ByteTrack**, **SQLite (WAL)**, and **PySide6**. It is designed for **Windows 10** development and **Raspberry Pi 5 (8 GB, headless)** edge deployment with the 2-layer **`RPi5_HAT`**.
+**RTQI_SW** is a real-time road pothole detection, geo-tagging, and analytics system built with **Python**, **OpenCV**, **YOLO11n**, **ByteTrack**, **SQLite (WAL)**, and **PySide6**. It is designed for **Windows 10** development and **Raspberry Pi 5 (8 GB, headless)** edge deployment with the 2-layer **`RPi5_HAT`**.
 
 > **Target Deployment Platform (December 2026):** **Raspberry Pi 5 (8 GB)** running **Raspberry Pi OS 64-bit (Bookworm)** in **headless mode** (`--headless` via `systemd`, active cooler required). Legacy Jetson Nano B01 (Ubuntu 18.04 / JetPack 4.6) is **not** a supported runtime target. Use a high-endurance / industrial microSD card (or NVMe / read-only rootfs) for vehicle reliability.
 
@@ -14,8 +14,8 @@
 - **RPi5 Safety Watchdog**: Monitors SoC temperature, CPU/RAM, free disk space, and auto-reconnects dropped cameras.
 
 ## Edge Performance Notes (RPi 5, 8 GB)
-- Export weights to **NCNN** (`imgsz=416` or `320`) rather than running PyTorch `.pt` on ARM CPU.
-- Benchmark **`YOLO11n` / `YOLOv8n`** alongside **`YOLOv12n`**, since `YOLOv12n`'s attention blocks are heavier on CPU.
+- Export weights to **NCNN** (`imgsz=416`, or `320` for maximum FPS) rather than running PyTorch `.pt` on ARM CPU.
+- **YOLO11n** is the default model (faster and lighter on CPU than attention-heavy YOLOv12n).
 - Run `--headless` on the vehicle (~1.0–1.8 GB RAM) and optionally add a **Hailo-8L AI HAT+** if 30+ FPS / highway speeds are required.
 
 ## Project Structure
@@ -24,7 +24,7 @@ RTQI_SW/
 ├── main.py                  # Entry point (GUI & --headless CLI)
 ├── config/                  # settings.yaml & bytetrack.yaml
 ├── core/                    # Config loader, logger, watchdog, parallel pipeline
-├── detection/               # YOLOv12 detector, ByteTrack deduplicator, HUD annotator
+├── detection/               # YOLO11n detector, ByteTrack deduplicator, HUD annotator
 ├── sensors/                 # Base interfaces, static/mock providers, NMEA GPS & I2C IMU
 ├── storage/                 # SQLite WAL manager & JPEG evidence writer
 ├── gui/                     # PySide6 Live Monitor, Dashboard & CSV/PDF report generator
@@ -32,7 +32,7 @@ RTQI_SW/
 ├── docs/                    # Categorized docs (architecture, hardware_rpi5, sensors, user_guide)
 ├── sample_inputs/           # Sample road videos/images for testing
 ├── results/                 # Local evidence images, reports & logs
-├── data/                    # Local SQLite DB & YOLOv12 model weights (data/models/)
+├── data/                    # Local SQLite DB & YOLO11n model weights (data/models/)
 └── tests/                   # Automated pytest suite
 ```
 
@@ -41,7 +41,7 @@ RTQI_SW/
    ```bash
    pip install -r requirements.txt
    ```
-2. Place your pothole-trained YOLOv12 weights at `data/models/yolov12n_pothole.pt` (if omitted, `fallback_to_mock_if_missing: true` lets you test the GUI, sensors, and pipeline safely).
+2. Place your pothole-trained YOLO11n weights at `data/models/yolo11n_pothole.pt` (if omitted, `fallback_to_mock_if_missing: true` lets you test the GUI, sensors, and pipeline safely).
 3. Configure camera/video source and sensor modes in `config/settings.yaml`.
 4. Launch the application:
    ```bash

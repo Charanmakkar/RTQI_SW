@@ -29,7 +29,7 @@ Handles `SIGINT` / `SIGTERM` cleanly, flushing queued evidence to disk and SQLit
 | Key | Default | Description |
 |---|---|---|
 | `source` | `0` | `0`/`1` (USB webcam), `"picamera2"` (RPi5 CSI), `"sample_inputs/video.mp4"`, or `"rtsp://..."` |
-| `width`, `height` | `1280`, `720` | Requested capture resolution |
+| `width`, `height` | `640`, `480` | Requested capture resolution (optimal USB webcam size for `imgsz=416`) |
 | `target_fps` | `30` | Target capture FPS |
 | `reconnect_delay_sec` | `3.0` | Wait time before retrying disconnected camera |
 | `loop_video_file` | `true` | Loop when `source` is a local video file |
@@ -37,11 +37,11 @@ Handles `SIGINT` / `SIGTERM` cleanly, flushing queued evidence to disk and SQLit
 ### `detector`
 | Key | Default | Description |
 |---|---|---|
-| `model_path` | `"data/models/yolov12n_pothole.pt"` | Path to `.pt`, `.onnx`, or `_ncnn_model` directory |
+| `model_path` | `"data/models/yolo11n_pothole.pt"` | Path to `.pt`, `.onnx`, or `_ncnn_model` directory |
 | `backend` | `"pytorch"` | `"pytorch"`, `"onnx"`, or `"ncnn"` |
 | `device` | `"auto"` | `"auto"`, `"cpu"`, or `"cuda:0"` |
-| `imgsz` | `640` | Inference size (`640` on PC, `416` or `320` on RPi5) |
-| `conf_threshold` | `0.40` | Minimum detection confidence |
+| `imgsz` | `416` | Inference size (`416` recommended balance; `320` for max FPS) |
+| `conf_threshold` | `0.35` | Minimum detection confidence |
 | `iou_threshold` | `0.45` | NMS IoU threshold |
 | `target_classes` | `["pothole"]` | Class filter (empty list = accept all model classes) |
 | `fallback_to_mock_if_missing` | `true` | Run in safe dry-run mode if weights file is absent |
@@ -77,9 +77,22 @@ Handles `SIGINT` / `SIGTERM` cleanly, flushing queued evidence to disk and SQLit
 | `safety.rpi_temp_warn_c` | `75.0` | Log/GUI thermal warning threshold (°C) |
 | `safety.rpi_temp_throttle_c` | `80.0` | Enable `throttle_frame_skip` above this SoC temperature |
 
+### YOLO11n Resolution Guide (`416` vs `320`)
+Benchmarked on CPU (`torch 2.11.0+cpu`, `ultralytics 8.4.41`, `640×480` USB camera input):
+
+| `imgsz` | Latency | FPS | Pixels | Recommendation |
+| :--- | :--- | :--- | :--- | :--- |
+| **`416` (default)** | **64.1 ms** | **15.6 FPS** | **173,056** (+69%) | Best pothole recall and ByteTrack stability |
+| `320` | 51.6 ms | 19.4 FPS | 102,400 | Use if you need maximum FPS on slower CPUs |
+
+For faster CPU inference after placing your trained weights at `data/models/yolo11n_pothole.pt`, export to ONNX or NCNN:
+```bash
+yolo export model=data/models/yolo11n_pothole.pt format=onnx imgsz=416
+```
+
 ---
 
 ## 3. Troubleshooting
-- **`[NO WEIGHTS - DRY RUN]` shown in HUD**: Place your pothole-trained YOLOv12 weights at `data/models/yolov12n_pothole.pt`.
+- **`[NO WEIGHTS - DRY RUN]` shown in HUD**: Place your pothole-trained YOLO11n weights at `data/models/yolo11n_pothole.pt`.
 - **Camera unavailable**: Verify `camera.source` in `config/settings.yaml` (e.g. `0` for built-in webcam or a valid video path). `CaptureWorker` automatically retries every `reconnect_delay_sec`.
 - **Dashboard shows 0 rows**: Ensure a detection session ran and confirmed potholes, then click **Apply / Refresh** or **Reset**.

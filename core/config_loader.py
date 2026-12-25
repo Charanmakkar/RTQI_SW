@@ -19,8 +19,8 @@ class AppConfig:
 @dataclass
 class CameraConfig:
     source: Union[int, str] = 0
-    width: int = 1280
-    height: int = 720
+    width: int = 640
+    height: int = 480
     target_fps: int = 30
     reconnect_delay_sec: float = 3.0
     loop_video_file: bool = True
@@ -28,11 +28,11 @@ class CameraConfig:
 
 @dataclass
 class DetectorConfig:
-    model_path: str = "data/models/yolov12n_pothole.pt"
+    model_path: str = "data/models/yolo11n_pothole.pt"
     backend: str = "pytorch"
     device: str = "auto"
-    imgsz: int = 640
-    conf_threshold: float = 0.40
+    imgsz: int = 416
+    conf_threshold: float = 0.35
     iou_threshold: float = 0.45
     target_classes: List[str] = field(default_factory=lambda: ["pothole"])
     fallback_to_mock_if_missing: bool = True

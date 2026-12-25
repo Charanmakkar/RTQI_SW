@@ -6,7 +6,7 @@
 
 ```mermaid
 flowchart LR
-    CAM["CaptureWorker\n(OpenCV / Picamera2 / Video)"] -->|"_capture_q (maxsize=2)\nDrop-oldest policy"| INF["InferenceWorker\n(YOLOv12 + ByteTrack + HUD)"]
+    CAM["CaptureWorker\n(OpenCV / Picamera2 / Video)"] -->|"_capture_q (maxsize=2)\nDrop-oldest policy"| INF["InferenceWorker\n(YOLO11n + ByteTrack + HUD)"]
     SENS["SensorWorker\n(GPS + 6/9-axis IMU @ 10Hz)"] -->|"Lock-protected\nTelemetrySnapshot"| INF
     WD["SystemWatchdog\n(CPU / Disk / RPi5 Temp)"] -.->|"Adaptive frame-skip\n& disk-low guard"| INF
     INF -->|"LiveFramePacket\n(Qt Signal)"| GUI["PySide6 GUI\n(Format_BGR888)"]
@@ -26,7 +26,7 @@ flowchart LR
 
 Implemented in `detection/detector.py` (`PotholeDetector`) and `detection/tracker.py` (`PotholeDeduplicator`):
 
-1. **Object Tracking**: Each frame is processed by `YOLOv12` + `ByteTrack` (`persist=True`), assigning each pothole a persistent integer `track_id`.
+1. **Object Tracking**: Each frame is processed by `YOLO11n` + `ByteTrack` (`persist=True`), assigning each pothole a persistent integer `track_id`.
 2. **Confirmation Gate**: A `track_id` must be observed for at least `min_confirm_frames` (default `3`) before it is counted, filtering out single-frame false positives.
 3. **Rolling Deduplication Cache**:
    - Confirmed IDs are stored in an `OrderedDict[int, float]` (`track_id -> last_seen_ts`), bounded by `dedup_cache_size` (default `5000`) and `dedup_ttl_sec` (default `300s`).
@@ -80,7 +80,7 @@ Stored locally at `data/rtqi.db` (`storage/database.py`) with `PRAGMA journal_mo
 | `accel_x`, `accel_y`, `accel_z` | `REAL` | Accelerometer axes in m/s² |
 | `gyro_x`, `gyro_y`, `gyro_z` | `REAL` | Gyroscope axes in deg/s |
 | `impact_g` | `REAL` | Total acceleration magnitude in G |
-| `confidence` | `REAL` | YOLOv12 detection confidence (0–1) |
+| `confidence` | `REAL` | YOLO11n detection confidence (0–1) |
 | `bbox_x1..bbox_y2` | `INTEGER` | Bounding box pixel coordinates |
 | `severity_score` | `REAL` | Combined visual + IMU severity (0–1) |
 | `image_path` | `TEXT` | Local path to saved JPEG evidence |

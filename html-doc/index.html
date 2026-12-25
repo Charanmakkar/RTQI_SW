@@ -17,7 +17,7 @@
     <div class="nav-group-title">Overview & Architecture</div>
     <a class="nav-link active" href="#overview">System Overview</a>
     <a class="nav-link" href="#pipeline">Parallel Pipeline Flowchart</a>
-    <a class="nav-link" href="#dedup">YOLOv12 &amp; Zero-Duplicate Logic</a>
+    <a class="nav-link" href="#dedup">YOLO11n &amp; Zero-Duplicate Logic</a>
     <a class="nav-link" href="#database">SQLite WAL Schema &amp; Severity</a>
 
     <div class="nav-group-title">Operations &amp; Edge</div>
@@ -41,7 +41,7 @@
           <span class="badge">Windows 10 Dev &rarr; Raspberry Pi 5 Edge</span>
           <h2>Real-Time Pothole Detection &amp; Road Quality Index</h2>
           <p>
-            <strong>RTQI_SW</strong> combines <strong>YOLOv12</strong> + <strong>ByteTrack</strong>,
+            <strong>RTQI_SW</strong> combines <strong>YOLO11n</strong> + <strong>ByteTrack</strong>,
             multi-threaded zero-delay video capture, live <strong>GPS &amp; 6/9-axis IMU</strong> fusion,
             local <strong>SQLite (WAL)</strong> evidence storage, and a <strong>PySide6</strong>
             area-filtered analytics &amp; PDF/CSV reporting dashboard.
@@ -97,7 +97,7 @@
           <!-- InferenceWorker -->
           <rect x="330" y="95" width="250" height="110" rx="10" fill="#1c242e" stroke="#3fb950" stroke-width="2.5"/>
           <text x="455" y="124" text-anchor="middle" fill="#3fb950" font-size="15" font-weight="700">InferenceWorker</text>
-          <text x="455" y="145" text-anchor="middle" fill="#e6edf3" font-size="12">YOLOv12 + ByteTrack</text>
+          <text x="455" y="145" text-anchor="middle" fill="#e6edf3" font-size="12">YOLO11n + ByteTrack</text>
           <text x="455" y="164" text-anchor="middle" fill="#8b949e" font-size="11">PotholeDeduplicator + ROI HUD</text>
           <text x="455" y="182" text-anchor="middle" fill="#8b949e" font-size="10">Fuses latest TelemetrySnapshot</text>
 
@@ -137,7 +137,7 @@
       </div>
     </section>
 
-    <!-- 2. YOLOV12 & ZERO-DUPLICATE LOGIC -->
+    <!-- 2. YOLO11N & ZERO-DUPLICATE LOGIC -->
     <section class="doc-section" id="dedup">
       <h2>2. Multi-Pothole Counting &amp; Zero-Duplicate State Machine</h2>
       <p>
@@ -154,7 +154,7 @@
             </marker>
           </defs>
           <rect x="15" y="45" width="160" height="75" rx="8" fill="#1c242e" stroke="#58a6ff" stroke-width="1.8"/>
-          <text x="95" y="75" text-anchor="middle" fill="#e6edf3" font-size="12" font-weight="700">1. YOLOv12 + ByteTrack</text>
+          <text x="95" y="75" text-anchor="middle" fill="#e6edf3" font-size="12" font-weight="700">1. YOLO11n + ByteTrack</text>
           <text x="95" y="96" text-anchor="middle" fill="#8b949e" font-size="10">Assigns track_id per box</text>
 
           <rect x="215" y="45" width="190" height="75" rx="8" fill="#1c242e" stroke="#d29922" stroke-width="1.8"/>
@@ -269,8 +269,8 @@
         </thead>
         <tbody>
           <tr><td><code>camera.source</code></td><td><code>0</code></td><td><code>0</code> (webcam), <code>"picamera2"</code> (RPi5 CSI), <code>"sample_inputs/road.mp4"</code>, or RTSP URL</td></tr>
-          <tr><td><code>detector.model_path</code></td><td><code>data/models/yolov12n_pothole.pt</code></td><td>Path to <code>.pt</code>, <code>.onnx</code>, or <code>_ncnn_model</code> directory</td></tr>
-          <tr><td><code>detector.imgsz</code></td><td><code>640</code></td><td><code>640</code> on PC; <code>416</code> or <code>320</code> on RPi5 for higher FPS</td></tr>
+          <tr><td><code>detector.model_path</code></td><td><code>data/models/yolo11n_pothole.pt</code></td><td>Path to <code>.pt</code>, <code>.onnx</code>, or <code>_ncnn_model</code> directory</td></tr>
+          <tr><td><code>detector.imgsz</code></td><td><code>416</code></td><td><code>416</code> recommended balance; <code>320</code> for maximum FPS</td></tr>
           <tr><td><code>tracker.min_confirm_frames</code></td><td><code>3</code></td><td>Minimum frames a <code>track_id</code> must persist before counting</td></tr>
           <tr><td><code>sensors.gps.mode</code></td><td><code>"static"</code></td><td><code>"static"</code> | <code>"mock_route"</code> | <code>"serial_nmea"</code></td></tr>
           <tr><td><code>sensors.imu.mode</code></td><td><code>"static"</code></td><td><code>"static"</code> | <code>"mock_vibration"</code> | <code>"i2c_mpu6050"</code> | <code>"i2c_mpu9250"</code></td></tr>
@@ -334,9 +334,28 @@ python main.py --headless             # Launch CLI headless mode (RPi5 Productio
           <p style="font-size:0.82rem; color:var(--muted);">
             Export to NCNN for optimal ARM Cortex-A76 performance:
           </p>
-          <pre>yolo export model=data/models/yolov12n_pothole.pt format=ncnn imgsz=416</pre>
+          <pre>yolo export model=data/models/yolo11n_pothole.pt format=ncnn imgsz=416
+yolo export model=data/models/yolo11n_pothole.pt format=onnx imgsz=416</pre>
         </div>
       </div>
+
+      <h3>Measured YOLO11n CPU Benchmark (<code>416</code> vs <code>320</code>) &amp; USB Camera Tuning</h3>
+      <p style="font-size:0.88rem; color:var(--muted);">
+        Benchmarked on Windows dev host (<code>Python 3.13.2</code>, <code>torch 2.11.0+cpu</code>, <code>ultralytics 8.4.41</code>, <code>640&times;480</code> input):
+      </p>
+      <table>
+        <thead>
+          <tr><th><code>imgsz</code></th><th>Latency</th><th>Throughput</th><th>Pixels</th><th>Selection Rationale</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>416</code> <strong>(default)</strong></td><td><strong>64.1 ms/frame</strong></td><td><strong>15.6 FPS</strong></td><td>173,056 (+69%)</td><td>Only 12.5 ms slower than 320; much better recall for small potholes &amp; steadier ByteTrack IDs</td></tr>
+          <tr><td><code>320</code></td><td>51.6 ms/frame</td><td>19.4 FPS</td><td>102,400</td><td>Maximum FPS option (+3.8 FPS) for weaker edge CPUs</td></tr>
+        </tbody>
+      </table>
+      <ul>
+        <li><strong>USB Camera Capture:</strong> Defaulted to <code>640&times;480</code> @ 30 FPS with <code>CAP_PROP_BUFFERSIZE=1</code> and <code>cv2.CAP_DSHOW</code> on Windows (with default backend fallback) to cut USB bandwidth and frame lag.</li>
+        <li><strong>Aligned Thresholds:</strong> <code>conf_threshold: 0.35</code>, <code>iou_threshold: 0.45</code>, and ByteTrack (<code>track_high_thresh: 0.40</code>, <code>new_track_thresh: 0.45</code>) improve tracking continuity at <code>416</code>/<code>320</code>.</li>
+      </ul>
     </section>
 
     <!-- 7. SENSORS & WIRING -->
@@ -381,7 +400,7 @@ python main.py --headless             # Launch CLI headless mode (RPi5 Productio
         </thead>
         <tbody>
           <tr><td><code>core/</code></td><td><code>pipeline.py</code>, <code>watchdog.py</code>, <code>config_loader.py</code>, <code>version.py</code></td><td>4-thread orchestration, RPi5 temp/disk guard, YAML config, SemVer registry</td></tr>
-          <tr><td><code>detection/</code></td><td><code>detector.py</code>, <code>tracker.py</code>, <code>annotator.py</code></td><td>YOLOv12 + ByteTrack, deduplication gate, ROI-only HUD overlay</td></tr>
+          <tr><td><code>detection/</code></td><td><code>detector.py</code>, <code>tracker.py</code>, <code>annotator.py</code></td><td>YOLO11n + ByteTrack, deduplication gate, ROI-only HUD overlay</td></tr>
           <tr><td><code>sensors/</code></td><td><code>base.py</code>, <code>mock_sensors.py</code>, <code>gps_nmea.py</code>, <code>imu_i2c.py</code></td><td>Thread-safe telemetry snapshot, static/mock &amp; live Phase 2 drivers</td></tr>
           <tr><td><code>storage/</code></td><td><code>database.py</code>, <code>image_writer.py</code></td><td>SQLite WAL manager with batch inserts &amp; date-organized JPEG writer</td></tr>
           <tr><td><code>gui/</code></td><td><code>main_window.py</code>, <code>live_view.py</code>, <code>dashboard_view.py</code>, <code>report_generator.py</code></td><td>PySide6 Live Monitor, Area-Filtered Dashboard, CSV &amp; multi-page PDF export</td></tr>

@@ -16,18 +16,18 @@ camera:
   #   "sample_inputs/road_test.mp4" -> Video file for offline testing
   #   "rtsp://..."     -> IP camera stream
   source: 0
-  width: 1280
-  height: 720
+  width: 640                        # Optimal USB webcam capture size for imgsz=416
+  height: 480
   target_fps: 30
   reconnect_delay_sec: 3.0
   loop_video_file: true             # Loop when source is a local video file
 
 detector:
-  model_path: "data/models/yolov12n_pothole.pt"
+  model_path: "data/models/yolo11n_pothole.pt"
   backend: "pytorch"                # "pytorch" | "onnx" | "ncnn"
   device: "auto"                    # "auto" | "cpu" | "cuda:0"
-  imgsz: 640                        # Use 416 or 320 on RPi5 for higher FPS
-  conf_threshold: 0.40
+  imgsz: 416                        # Best balance of accuracy & speed (use 320 for max FPS)
+  conf_threshold: 0.35
   iou_threshold: 0.45
   target_classes:                   # Empty list = all classes in model; or e.g. ["pothole"]
     - "pothole"
