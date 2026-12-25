@@ -29,7 +29,7 @@ class CameraConfig:
 @dataclass
 class DetectorConfig:
     model_path: str = "data/models/yolo11n_pothole.pt"
-    backend: str = "pytorch"
+    backend: str = "auto"
     device: str = "auto"
     imgsz: int = 416
     conf_threshold: float = 0.35

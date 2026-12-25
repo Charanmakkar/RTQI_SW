@@ -62,5 +62,6 @@ python -m pytest tests/ -v
 - **User & Config Guide**: [docs/user_guide/usage_and_config.md](docs/user_guide/usage_and_config.md)
 - **Raspberry Pi 5 Setup & Tuning**: [docs/hardware_rpi5/rpi5_setup_and_tuning.md](docs/hardware_rpi5/rpi5_setup_and_tuning.md)
 - **GPS & 6/9-Axis IMU Guide**: [docs/sensors/gps_imu_wiring.md](docs/sensors/gps_imu_wiring.md)
+- **Deployment & Testing Guide**: [docs/deployment/deployment_and_testing.md](docs/deployment/deployment_and_testing.md) (`rtqi.bat` / `rtqi.sh`, export workflow, benchmark, checklist)
 - **Testing & Verification**: [docs/testing/testing_and_verification.md](docs/testing/testing_and_verification.md)
 

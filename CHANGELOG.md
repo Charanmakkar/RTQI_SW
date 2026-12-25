@@ -4,6 +4,11 @@ All notable changes to **RTQI_SW** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- `scripts/export_model.py` helper to export master `data/models/yolo11n_pothole.pt` weights to NCNN (RPi5) or ONNX (x86 CPU) at the configured `imgsz`.
+- `config/settings.rpi5.yaml` headless production profile targeting explicit NCNN (`data/models/yolo11n_pothole_ncnn_model`).
+- Smart `backend: "auto"` resolution in `detection/detector.py` (`resolve_model_path`) preferring `_ncnn_model` on ARM, `.onnx` on x86 CPU, and `.pt` on CUDA, with unit tests in `tests/test_detector_resolution.py`.
+
 ### Changed
 - Switched default detector model from YOLOv12 to **YOLO11n** (`data/models/yolo11n_pothole.pt`) with `imgsz: 416` (selected over `320` after CPU benchmarking: `64.1 ms / 15.6 FPS` vs `51.6 ms / 19.4 FPS` with 69% more pixels for better pothole recall).
 - Optimized USB camera capture defaults to `640×480` @ 30 FPS, `CAP_PROP_BUFFERSIZE=1`, and Windows `cv2.CAP_DSHOW` backend with automatic fallback.

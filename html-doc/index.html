@@ -28,7 +28,8 @@
 
     <div class="nav-group-title">Developer &amp; QA</div>
     <a class="nav-link" href="#modules">Module &amp; API Reference</a>
-    <a class="nav-link" href="#testing">Automated Tests (17/17)</a>
+    <a class="nav-link" href="#testing">Automated Tests (23/23)</a>
+    <a class="nav-link" href="#deployment">Deployment &amp; Testing</a>
 
     <button id="themeToggle" class="theme-btn">Switch to Light Mode</button>
   </aside>
@@ -404,20 +405,22 @@ yolo export model=data/models/yolo11n_pothole.pt format=onnx imgsz=416</pre>
           <tr><td><code>sensors/</code></td><td><code>base.py</code>, <code>mock_sensors.py</code>, <code>gps_nmea.py</code>, <code>imu_i2c.py</code></td><td>Thread-safe telemetry snapshot, static/mock &amp; live Phase 2 drivers</td></tr>
           <tr><td><code>storage/</code></td><td><code>database.py</code>, <code>image_writer.py</code></td><td>SQLite WAL manager with batch inserts &amp; date-organized JPEG writer</td></tr>
           <tr><td><code>gui/</code></td><td><code>main_window.py</code>, <code>live_view.py</code>, <code>dashboard_view.py</code>, <code>report_generator.py</code></td><td>PySide6 Live Monitor, Area-Filtered Dashboard, CSV &amp; multi-page PDF export</td></tr>
-          <tr><td><code>docs/</code></td><td><code>README.md</code> + 6 categorized guides</td><td>Architecture, API, user config, RPi5, sensors, and testing docs</td></tr>
+          <tr><td><code>scripts/</code> &amp; root</td><td><code>export_model.py</code>, <code>rtqi.bat</code>, <code>rtqi.sh</code>, <code>settings.rpi5.yaml</code></td><td>Master <code>.pt</code> → NCNN/ONNX exporter, lifecycle launchers with runtime logging, RPi5 headless profile</td></tr>
+          <tr><td><code>docs/</code></td><td><code>README.md</code> + 7 categorized guides</td><td>Architecture, API, user config, RPi5, sensors, testing, and deployment docs</td></tr>
         </tbody>
       </table>
     </section>
 
     <!-- 9. TESTING -->
     <section class="doc-section" id="testing">
-      <h2>9. Automated Verification Suite (17/17 Passing)</h2>
+      <h2>9. Automated Verification Suite (23/23 Passing)</h2>
       <pre>python -m pytest tests/ -v</pre>
       <table>
         <thead>
           <tr><th>Test File</th><th>Cases</th><th>Verified Behaviors</th></tr>
         </thead>
         <tbody>
+          <tr><td><code>tests/test_detector_resolution.py</code></td><td>6</td><td>ARM → NCNN, x86 CPU → ONNX, CUDA → <code>.pt</code>, fallback to <code>.pt</code>, explicit backend override, dry-run &amp; <code>FileNotFoundError</code></td></tr>
           <tr><td><code>tests/test_deduplication.py</code></td><td>5</td><td>Single pothole counted once across 20 frames; multi-pothole frame accuracy; flicker rejection; stale pending ID pruning; TTL timestamp refresh ordering</td></tr>
           <tr><td><code>tests/test_storage.py</code></td><td>3</td><td>SQLite WAL insert &amp; Lat/Lon area filtering; atomic <code>insert_events_batch()</code>; JPEG evidence writer</td></tr>
           <tr><td><code>tests/test_sensors.py</code></td><td>3</td><td>Static GPS/IMU, dynamic mock route/vibration, and <code>config/settings.yaml</code> loading</td></tr>
@@ -425,6 +428,158 @@ yolo export model=data/models/yolo11n_pothole.pt format=onnx imgsz=416</pre>
           <tr><td><code>tests/test_version.py</code></td><td>3</td><td><code>VERSION</code> file sync, package <code>__version__</code> exports, SQLite session <code>app_version</code></td></tr>
         </tbody>
       </table>
+    </section>
+
+    <!-- 10. DEPLOYMENT & TESTING -->
+    <section class="doc-section" id="deployment">
+      <h2>10. Deployment &amp; Testing Workflow</h2>
+      <p>
+        Master weights stay as <code>data/models/yolo11n_pothole.pt</code>; platform-optimized artifacts
+        (<strong>NCNN</strong> for Raspberry Pi 5 ARM, <strong>ONNX</strong> for Windows/x86 CPU) are exported once via
+        <code>scripts/export_model.py</code> and selected automatically when <code>backend: "auto"</code>.
+      </p>
+
+      <!-- Figure 5: Model Export & Auto-Resolution Flowchart -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 860 175" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrowD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#58a6ff"/>
+            </marker>
+          </defs>
+          <rect x="20" y="45" width="170" height="80" rx="8" fill="#1c242e" stroke="#d29922" stroke-width="2"/>
+          <text x="105" y="75" text-anchor="middle" fill="#d29922" font-size="12" font-weight="700">Master Weights (.pt)</text>
+          <text x="105" y="96" text-anchor="middle" fill="#e6edf3" font-size="10.5">yolo11n_pothole.pt</text>
+          <text x="105" y="112" text-anchor="middle" fill="#8b949e" font-size="9.5">Source of truth</text>
+
+          <rect x="235" y="45" width="170" height="80" rx="8" fill="#1c242e" stroke="#58a6ff" stroke-width="2"/>
+          <text x="320" y="75" text-anchor="middle" fill="#58a6ff" font-size="12" font-weight="700">export_model.py</text>
+          <text x="320" y="96" text-anchor="middle" fill="#e6edf3" font-size="10.5">--imgsz 416</text>
+          <text x="320" y="112" text-anchor="middle" fill="#8b949e" font-size="9.5">NCNN / ONNX</text>
+
+          <rect x="450" y="16" width="180" height="58" rx="8" fill="#1c242e" stroke="#3fb950" stroke-width="2"/>
+          <text x="540" y="40" text-anchor="middle" fill="#3fb950" font-size="11.5" font-weight="700">_ncnn_model/</text>
+          <text x="540" y="58" text-anchor="middle" fill="#8b949e" font-size="9.5">RPi5 ARM (fastest)</text>
+
+          <rect x="450" y="96" width="180" height="58" rx="8" fill="#1c242e" stroke="#58a6ff" stroke-width="2"/>
+          <text x="540" y="120" text-anchor="middle" fill="#58a6ff" font-size="11.5" font-weight="700">.onnx</text>
+          <text x="540" y="138" text-anchor="middle" fill="#8b949e" font-size="9.5">Windows / x86 CPU</text>
+
+          <rect x="675" y="45" width="165" height="80" rx="8" fill="#1c242e" stroke="#3fb950" stroke-width="2"/>
+          <text x="757" y="73" text-anchor="middle" fill="#3fb950" font-size="12" font-weight="700">backend: "auto"</text>
+          <text x="757" y="94" text-anchor="middle" fill="#e6edf3" font-size="10">ARM: NCNN &gt; ONNX &gt; PT</text>
+          <text x="757" y="110" text-anchor="middle" fill="#e6edf3" font-size="10">x86: ONNX &gt; PT &gt; NCNN</text>
+
+          <line x1="190" y1="85" x2="233" y2="85" stroke="#58a6ff" stroke-width="2" marker-end="url(#arrowD)"/>
+          <line x1="405" y1="70" x2="448" y2="48" stroke="#58a6ff" stroke-width="2" marker-end="url(#arrowD)"/>
+          <line x1="405" y1="100" x2="448" y2="122" stroke="#58a6ff" stroke-width="2" marker-end="url(#arrowD)"/>
+          <line x1="630" y1="45" x2="673" y2="72" stroke="#58a6ff" stroke-width="2" marker-end="url(#arrowD)"/>
+          <line x1="630" y1="125" x2="673" y2="98" stroke="#58a6ff" stroke-width="2" marker-end="url(#arrowD)"/>
+        </svg>
+        <div class="diagram-caption">Figure 5: Master <code>.pt</code> export pipeline and automatic runtime backend resolution.</div>
+      </div>
+
+      <!-- Figure 6: Benchmark & Test Charts -->
+      <div class="grid-2">
+        <div class="card">
+          <h3>YOLO11n CPU Benchmark (416 vs 320)</h3>
+          <svg viewBox="0 0 380 185" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg">
+            <line x1="45" y1="145" x2="355" y2="145" stroke="#8b949e" stroke-width="1"/>
+            <line x1="45" y1="20" x2="45" y2="145" stroke="#8b949e" stroke-width="1"/>
+            <text x="10" y="30" fill="#8b949e" font-size="10">FPS</text>
+
+            <rect x="85" y="67" width="80" height="78" fill="#3fb950" rx="5"/>
+            <text x="125" y="59" text-anchor="middle" fill="#3fb950" font-size="11" font-weight="700">15.6 FPS</text>
+            <text x="125" y="162" text-anchor="middle" fill="#e6edf3" font-size="10.5">416 (Selected)</text>
+            <text x="125" y="176" text-anchor="middle" fill="#8b949e" font-size="9.5">64.1 ms · +69% px</text>
+
+            <rect x="220" y="48" width="80" height="97" fill="#58a6ff" rx="5"/>
+            <text x="260" y="40" text-anchor="middle" fill="#58a6ff" font-size="11" font-weight="700">19.4 FPS</text>
+            <text x="260" y="162" text-anchor="middle" fill="#e6edf3" font-size="10.5">320 (Max FPS)</text>
+            <text x="260" y="176" text-anchor="middle" fill="#8b949e" font-size="9.5">51.6 ms · 102k px</text>
+          </svg>
+        </div>
+        <div class="card">
+          <h3>Automated Test Breakdown (23/23 Passed)</h3>
+          <svg viewBox="0 0 380 185" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg">
+            <line x1="40" y1="145" x2="365" y2="145" stroke="#8b949e" stroke-width="1"/>
+            <line x1="40" y1="20" x2="40" y2="145" stroke="#8b949e" stroke-width="1"/>
+            <text x="6" y="30" fill="#8b949e" font-size="10">Pass</text>
+
+            <rect x="52" y="35" width="36" height="110" fill="#3fb950" rx="4"/>
+            <text x="70" y="29" text-anchor="middle" fill="#3fb950" font-size="10.5" font-weight="700">6</text>
+            <text x="70" y="162" text-anchor="middle" fill="#8b949e" font-size="9">res</text>
+
+            <rect x="104" y="53" width="36" height="92" fill="#58a6ff" rx="4"/>
+            <text x="122" y="47" text-anchor="middle" fill="#58a6ff" font-size="10.5" font-weight="700">5</text>
+            <text x="122" y="162" text-anchor="middle" fill="#8b949e" font-size="9">dedup</text>
+
+            <rect x="156" y="90" width="36" height="55" fill="#d29922" rx="4"/>
+            <text x="174" y="84" text-anchor="middle" fill="#d29922" font-size="10.5" font-weight="700">3</text>
+            <text x="174" y="162" text-anchor="middle" fill="#8b949e" font-size="9">perf</text>
+
+            <rect x="208" y="90" width="36" height="55" fill="#58a6ff" rx="4"/>
+            <text x="226" y="84" text-anchor="middle" fill="#58a6ff" font-size="10.5" font-weight="700">3</text>
+            <text x="226" y="162" text-anchor="middle" fill="#8b949e" font-size="9">sensor</text>
+
+            <rect x="260" y="90" width="36" height="55" fill="#3fb950" rx="4"/>
+            <text x="278" y="84" text-anchor="middle" fill="#3fb950" font-size="10.5" font-weight="700">3</text>
+            <text x="278" y="162" text-anchor="middle" fill="#8b949e" font-size="9">store</text>
+
+            <rect x="312" y="90" width="36" height="55" fill="#d29922" rx="4"/>
+            <text x="330" y="84" text-anchor="middle" fill="#d29922" font-size="10.5" font-weight="700">3</text>
+            <text x="330" y="162" text-anchor="middle" fill="#8b949e" font-size="9">ver</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Figure 7: Launcher Lifecycle Diagram -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 860 155" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="38" width="185" height="78" rx="8" fill="#1c242e" stroke="#58a6ff" stroke-width="2"/>
+          <text x="112" y="65" text-anchor="middle" fill="#58a6ff" font-size="12" font-weight="700">rtqi.bat / rtqi.sh</text>
+          <text x="112" y="86" text-anchor="middle" fill="#e6edf3" font-size="10">start | status | restart | stop</text>
+          <text x="112" y="102" text-anchor="middle" fill="#8b949e" font-size="9.5">Prefers venv/.venv Python</text>
+
+          <rect x="255" y="18" width="180" height="52" rx="8" fill="#1c242e" stroke="#d29922" stroke-width="2"/>
+          <text x="345" y="42" text-anchor="middle" fill="#d29922" font-size="11.5" font-weight="700">rtqi.pid</text>
+          <text x="345" y="58" text-anchor="middle" fill="#8b949e" font-size="9.5">Exact process tracking</text>
+
+          <rect x="255" y="84" width="180" height="52" rx="8" fill="#1c242e" stroke="#3fb950" stroke-width="2"/>
+          <text x="345" y="108" text-anchor="middle" fill="#3fb950" font-size="11.5" font-weight="700">main.py</text>
+          <text x="345" y="124" text-anchor="middle" fill="#8b949e" font-size="9.5">GUI (Win) / --headless (RPi5)</text>
+
+          <rect x="490" y="18" width="350" height="118" rx="8" fill="#1c242e" stroke="#58a6ff" stroke-width="2"/>
+          <text x="665" y="44" text-anchor="middle" fill="#58a6ff" font-size="12" font-weight="700">results/logs/ (Runtime Observability)</text>
+          <text x="665" y="68" text-anchor="middle" fill="#e6edf3" font-size="10.5">runtime.log — START / STARTED / STOP / RESTART + PID</text>
+          <text x="665" y="90" text-anchor="middle" fill="#e6edf3" font-size="10.5">stdout.log &amp; stderr.log — app output (Windows)</text>
+          <text x="665" y="112" text-anchor="middle" fill="#8b949e" font-size="10">rtqi.log — rotating Python module logs</text>
+
+          <line x1="205" y1="62" x2="253" y2="44" stroke="#58a6ff" stroke-width="2" marker-end="url(#arrowD)"/>
+          <line x1="205" y1="92" x2="253" y2="110" stroke="#58a6ff" stroke-width="2" marker-end="url(#arrowD)"/>
+          <line x1="435" y1="44" x2="488" y2="44" stroke="#58a6ff" stroke-width="2" marker-end="url(#arrowD)"/>
+          <line x1="435" y1="110" x2="488" y2="96" stroke="#58a6ff" stroke-width="2" marker-end="url(#arrowD)"/>
+        </svg>
+        <div class="diagram-caption">Figure 6: Cross-platform launcher lifecycle and log file architecture (<code>rtqi.bat</code> &amp; <code>rtqi.sh</code>).</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Verified Live Smoke Test (2026-12-25)</h3>
+          <ul>
+            <li><strong>USB Camera:</strong> Opened index <code>0</code> via <code>CAP_DSHOW</code> at <code>640×480</code>, <strong>12 frames in 3.5s</strong> (9.8 FPS incl. startup).</li>
+            <li><strong>Export Guard:</strong> <code>export_model.py</code> exited cleanly with code <code>1</code> when <code>.pt</code> weights were absent.</li>
+            <li><strong>Windows Launcher:</strong> Tested <code>start</code> (PID 10896) → <code>status</code> → <code>restart</code> (PID 8932) → <code>stop</code>; all transitions logged.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Quick Commands</h3>
+          <pre>python scripts/export_model.py --format ncnn --imgsz 416
+python scripts/export_model.py --format onnx --imgsz 416
+rtqi.bat start           # Windows GUI (or: start headless)
+./rtqi.sh start          # RPi5 headless (chmod +x rtqi.sh)</pre>
+        </div>
+      </div>
     </section>
   </main>
 

@@ -40,27 +40,22 @@ Measured on the Windows development host (`Python 3.13.2`, `torch 2.11.0+cpu`, `
 - **Aligned detection/tracking thresholds**: `conf_threshold: 0.35`, `iou_threshold: 0.45`, and `config/bytetrack.yaml` (`track_high_thresh: 0.40`, `new_track_thresh: 0.45`) improve recall at `416`/`320` without losing tracks.
 
 ## 4. Export YOLO11n to NCNN / ONNX for Edge Speed
-PyTorch `.pt` inference on ARM CPUs is slower than NCNN/ONNX. Export on PC or RPi5:
+Keep `data/models/yolo11n_pothole.pt` as your master weights, and export deployment artifacts using `scripts/export_model.py`:
 ```bash
-# ONNX (fast cross-platform CPU inference)
-yolo export model=data/models/yolo11n_pothole.pt format=onnx imgsz=416
-
 # NCNN (recommended for Raspberry Pi 5 ARM Cortex-A76)
-yolo export model=data/models/yolo11n_pothole.pt format=ncnn imgsz=416
+python scripts/export_model.py --format ncnn --imgsz 416
+
+# ONNX (fast cross-platform x86 CPU inference)
+python scripts/export_model.py --format onnx --imgsz 416
 ```
-Update `config/settings.yaml` for RPi5 production:
-```yaml
-app:
-  device_name: "rpi5-unit-01"
-  headless: true
-camera:
-  source: "picamera2"   # Or 0 for USB camera
-  width: 640
-  height: 480
-detector:
-  model_path: "data/models/yolo11n_pothole_ncnn_model"
-  backend: "ncnn"
-  imgsz: 416
+With `backend: "auto"` in `config/settings.yaml`, `PotholeDetector` automatically selects:
+- **ARM / RPi5**: `_ncnn_model` → `.onnx` → `.pt`
+- **x86 / Windows CPU**: `.onnx` → `.pt` → `_ncnn_model`
+- **CUDA GPU**: `.pt` → `.onnx` → `_ncnn_model`
+
+For headless Raspberry Pi 5 production (explicit NCNN), run with the dedicated profile:
+```bash
+python main.py --headless --config config/settings.rpi5.yaml
 ```
 
 ## 5. Thermal & Storage Protections

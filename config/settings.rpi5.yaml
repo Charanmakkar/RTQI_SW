@@ -1,0 +1,77 @@
+# ==============================================================================
+# RTQI_SW - Raspberry Pi 5 Production Configuration (Headless + NCNN)
+# Usage: python main.py --headless --config config/settings.rpi5.yaml
+# Export weights first with: python scripts/export_model.py --format ncnn
+# ==============================================================================
+
+app:
+  name: "RTQI_SW"
+  version: "1.0.0"
+  device_name: "rpi5-unit-01"
+  headless: true
+
+camera:
+  source: 0                         # 0 for USB camera, or "picamera2" for CSI camera
+  width: 640
+  height: 480
+  target_fps: 30
+  reconnect_delay_sec: 3.0
+  loop_video_file: true
+
+detector:
+  model_path: "data/models/yolo11n_pothole_ncnn_model"
+  backend: "ncnn"                   # Explicit NCNN for ARM Cortex-A76 speed
+  device: "cpu"
+  imgsz: 416                        # Must match imgsz used during NCNN export (416 or 320)
+  conf_threshold: 0.35
+  iou_threshold: 0.45
+  target_classes:
+    - "pothole"
+  fallback_to_mock_if_missing: true
+
+tracker:
+  tracker_config: "config/bytetrack.yaml"
+  min_confirm_frames: 3
+  dedup_cache_size: 5000
+  dedup_ttl_sec: 300.0
+
+sensors:
+  poll_rate_hz: 10.0
+  gps:
+    mode: "serial_nmea"
+    static_lat: 13.5556
+    static_lon: 80.0267
+    static_speed_kmh: 35.0
+    serial_port: "/dev/ttyAMA0"
+    baud_rate: 9600
+  imu:
+    mode: "i2c_mpu6050"
+    axes: 6
+    static_accel: [0.02, -0.01, 9.81]
+    static_gyro: [0.0, 0.0, 0.0]
+    static_mag: [25.0, -5.0, 42.0]
+    i2c_bus: 1
+    i2c_address: 0x68
+    bump_threshold_g: 1.35
+
+storage:
+  db_path: "data/rtqi.db"
+  results_dir: "results/images"
+  reports_dir: "results/reports"
+  jpeg_quality: 88
+  save_raw_alongside: false
+  hud_overlay_on_saved_image: true
+
+safety:
+  queue_max_frames: 2
+  storage_queue_max: 128
+  min_free_disk_mb: 500
+  rpi_temp_warn_c: 75.0
+  rpi_temp_throttle_c: 80.0
+  throttle_frame_skip: 2
+
+logging:
+  level: "INFO"
+  log_dir: "results/logs"
+  max_bytes: 5242880
+  backup_count: 5

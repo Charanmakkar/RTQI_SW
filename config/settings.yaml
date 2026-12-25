@@ -24,7 +24,7 @@ camera:
 
 detector:
   model_path: "data/models/yolo11n_pothole.pt"
-  backend: "pytorch"                # "pytorch" | "onnx" | "ncnn"
+  backend: "auto"                   # "auto" (ARM: ncnn>onnx>pt, x86 CPU: onnx>pt, CUDA: pt) | "pytorch" | "onnx" | "ncnn"
   device: "auto"                    # "auto" | "cpu" | "cuda:0"
   imgsz: 416                        # Best balance of accuracy & speed (use 320 for max FPS)
   conf_threshold: 0.35
