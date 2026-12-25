@@ -1,14 +1,22 @@
 # RTQI_SW — Real-Time Pothole Detection & Road Quality Index
 
-**RTQI_SW** is a real-time road pothole detection, geo-tagging, and analytics system built with **Python**, **OpenCV**, **YOLOv12**, **ByteTrack**, **SQLite (WAL)**, and **PySide6**. It is designed for **Windows 10** development and **Raspberry Pi 5** edge deployment.
+**RTQI_SW** is a real-time road pothole detection, geo-tagging, and analytics system built with **Python**, **OpenCV**, **YOLOv12** (with `YOLO11n`/`YOLOv8n` NCNN benchmarking recommended for edge CPU), **ByteTrack**, **SQLite (WAL)**, and **PySide6**. It is designed for **Windows 10** development and **Raspberry Pi 5 (8 GB, headless)** edge deployment with the 2-layer **`RPi5_HAT`**.
+
+> **Target Deployment Platform (December 2026):** **Raspberry Pi 5 (8 GB)** running **Raspberry Pi OS 64-bit (Bookworm)** in **headless mode** (`--headless` via `systemd`, active cooler required). Legacy Jetson Nano B01 (Ubuntu 18.04 / JetPack 4.6) is **not** a supported runtime target. Use a high-endurance / industrial microSD card (or NVMe / read-only rootfs) for vehicle reliability.
 
 ## Key Features
-- **Zero-Delay Parallel Pipeline**: Decoupled threads for camera capture (drop-oldest bounded queue), sensor polling, YOLOv12 inference, GUI rendering, and async disk/DB writes.
+- **Zero-Delay Parallel Pipeline**: Decoupled threads for camera capture (drop-oldest bounded queue), sensor polling, YOLO inference, GUI rendering, and async disk/DB writes.
 - **Zero-Duplicate Multi-Pothole Counting**: ByteTrack object tracking + confirmation gate (`min_confirm_frames`) + rolling deduplication cache ensures multiple potholes in one frame are counted accurately and the same pothole is never counted twice.
 - **Detection-Only Evidence Storage**: Saves annotated evidence JPEGs (with GPS, IMU, timestamp, and track IDs burned onto the HUD) into `results/images/YYYY-MM-DD/` and records metadata in local SQLite (`data/rtqi.db`).
 - **Phase 1 & Phase 2 Sensor Abstraction**: Switch seamlessly in `config/settings.yaml` between `static`, `mock_route` / `mock_vibration`, and live hardware (`serial_nmea` GPS + `i2c_mpu6050`/`i2c_mpu9250` 6/9-axis IMU).
-- **Analytics & Reports Dashboard**: Filter captured potholes by geographic area (Lat/Lon bounds), time, and impact G-force; inspect evidence side-by-side; export **CSV** and **PDF** reports.
+  - *Known integration gap:* Custom `RPi5_HAT` (`Rev1_2Layer`) uses **`ISM330DHCX` (SPI0)**, **`IIS2MDC` (sensor hub I²C)**, **`DS3231` (RTC)**, and **`NEO-F10N` (`/dev/ttyAMA0` + `/dev/pps0`)**; port those drivers from `../RTQI_HW/RPi5_HAT/POC/rtqi_rpi5_hat_poc.py` before live HAT road trials.
+- **Analytics & Reports Dashboard**: Filter captured potholes by geographic area (Lat/Lon bounds), time, and impact G-force; inspect evidence side-by-side; export **CSV** and **PDF** reports (intended for off-vehicle laptop/desktop use, not during live vehicle capture).
 - **RPi5 Safety Watchdog**: Monitors SoC temperature, CPU/RAM, free disk space, and auto-reconnects dropped cameras.
+
+## Edge Performance Notes (RPi 5, 8 GB)
+- Export weights to **NCNN** (`imgsz=416` or `320`) rather than running PyTorch `.pt` on ARM CPU.
+- Benchmark **`YOLO11n` / `YOLOv8n`** alongside **`YOLOv12n`**, since `YOLOv12n`'s attention blocks are heavier on CPU.
+- Run `--headless` on the vehicle (~1.0–1.8 GB RAM) and optionally add a **Hailo-8L AI HAT+** if 30+ FPS / highway speeds are required.
 
 ## Project Structure
 ```text
